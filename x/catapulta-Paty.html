@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Catapulta Realista — Simulación (Versión Responsiva)</title>
+  <style>
+    :root{
+      --bg: linear-gradient(135deg,#0a84ff,#7b2ff7);
+      --card:#fff;
+      --accent:#0a84ff;
+      --muted:#666;
+      --radius:12px;
+    }
+    body{
+      margin:0;
+      padding:0;
+      font-family:"Poppins",system-ui,sans-serif;
+      background:var(--bg);
+      display:flex;
+      justify-content:center;
+      align-items:flex-start;
+      min-height:100vh;
+      color:#111;
+    }
+    .container{
+      width:95%;
+      max-width:1000px;
+      margin:20px;
+      background:var(--card);
+      border-radius:var(--radius);
+      box-shadow:0 10px 30px rgba(0,0,0,0.12);
+      padding:20px;
+      display:grid;
+      grid-template-columns:360px 1fr;
+      gap:18px;
+    }
+    h1{margin:0 0 8px 0;color:#4b2bdb;font-size:20px;text-align:center;}
+    label{display:block;margin-top:8px;color:var(--muted);font-size:13px;}
+    input[type="number"],input[type="text"]{
+      width:100%;padding:8px 10px;border-radius:8px;border:1px solid #ddd;box-sizing:border-box;
+    }
+    .controls{
+      margin-top:12px;
+      display:flex;
+      flex-wrap:wrap;
+      gap:8px;
+    }
+    .btn{
+      flex:1 1 auto;
+      padding:10px 12px;
+      border-radius:10px;
+      border:none;
+      cursor:pointer;
+      color:#fff;
+      font-weight:600;
+      background:linear-gradient(90deg,#7b2ff7,#0a84ff);
+      text-align:center;
+    }
+    .btn.secondary{background:#666;}
+    .results{
+      background:#fbfbff;padding:12px;border-radius:10px;margin-top:12px;border:1px solid #eee;font-size:14px;
+    }
+    .result-item{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed #eee;}
+    canvas{
+      width:100%;
+      height:auto;
+      aspect-ratio:16/9;
+      border-radius:10px;
+      display:block;
+      background:linear-gradient(180deg,#dff0ff,#fff);
+      border:1px solid rgba(0,0,0,0.05);
+    }
+    footer{grid-column:1/3;color:#777;font-size:13px;text-align:center;margin-top:12px;}
+
+    /* 🌐 Responsivo para móviles */
+    @media (max-width:860px){
+      .container{grid-template-columns:1fr;padding:16px;}
+      h1{font-size:18px;}
+      .controls{flex-direction:column;}
+      .btn{width:100%;}
+      footer{grid-column:1;font-size:12px;margin-top:10px;}
+    }
+    @media (max-width:480px){
+      .container{margin:10px;box-shadow:0 5px 20px rgba(0,0,0,0.08);}
+      input,label{font-size:12px;}
+      .results{font-size:12px;}
+    }
+  </style>
+</head>
+<body>
+  <main class="container" role="main">
+    <section class="left" aria-label="Controles">
+      <h1>Catapulta Realista — Simulación Mejorada</h1>
+
+      <label for="alumno">Alumno</label>
+      <input id="alumno" type="text" placeholder="Nombre (opcional)">
+
+      <label for="grupo">Grupo</label>
+      <input id="grupo" type="text" placeholder="Ej. 5B-Prog">
+
+      <label for="vel">Velocidad inicial (m/s)</label>
+      <input id="vel" type="number" step="any" value="20">
+
+      <label for="ang">Ángulo de inclinación (grados)</label>
+      <input id="ang" type="number" step="any" min="5" max="85" value="40">
+
+      <label for="g">Gravedad (m/s²)</label>
+      <input id="g" type="number" step="any" value="9.81">
+
+      <div class="controls">
+        <button id="calcBtn" class="btn">Calcular</button>
+        <button id="animBtn" class="btn">Animar (catapulta mejorada)</button>
+        <button id="clearBtn" class="btn secondary">Limpiar</button>
+      </div>
+
+      <div class="results" aria-live="polite">
+        <div class="result-item"><span>Altura máxima</span><span id="resAlt">— m</span></div>
+        <div class="result-item"><span>Distancia (alcance)</span><span id="resDist">— m</span></div>
+        <div class="result-item"><span>Tiempo de vuelo</span><span id="resTiempo">— s</span></div>
+        <div class="result-item"><span>Vel. inicial (x,y)</span><span id="resVcomp">—</span></div>
+      </div>
+    </section>
+
+    <section class="right" aria-label="Animación">
+      <canvas id="canvas" width="900" height="420" role="img" aria-label="Animación catapulta con trayectoria"></canvas>
+    </section>
+
+    <footer>Hecho con ♥ — Catapulta realista con física y animación suave</footer>
+  </main>
+
+  <script>
+    // === Código JavaScript (idéntico al tuyo) ===
+    const velIn=document.getElementById('vel'),angIn=document.getElementById('ang'),gIn=document.getElementById('g');
+    const calcBtn=document.getElementById('calcBtn'),animBtn=document.getElementById('animBtn'),clearBtn=document.getElementById('clearBtn');
+    const resAlt=document.getElementById('resAlt'),resDist=document.getElementById('resDist'),resTiempo=document.getElementById('resTiempo'),resVcomp=document.getElementById('resVcomp');
+    const canvas=document.getElementById('canvas'),ctx=canvas.getContext('2d');
+    function toRad(deg){return deg*Math.PI/180;}function round(n,d=3){return Number.parseFloat(n).toFixed(d);}function easeOutCubic(t){return 1-Math.pow(1-t,3);}
+    function calcular(v0,angDeg,g=9.81){const th=toRad(angDeg),vx=v0*Math.cos(th),vy=v0*Math.sin(th),tFlight=(2*vy)/g,hMax=(vy*vy)/(2*g),range=(v0*v0*Math.sin(2*th))/g;return{vx,vy,tFlight,hMax,range,v0,angDeg};}
+    function mostrarResultados(o){resAlt.textContent=isFinite(o.hMax)?round(o.hMax)+' m':'—';resDist.textContent=isFinite(o.range)?round(o.range)+' m':'—';resTiempo.textContent=isFinite(o.tFlight)?round(o.tFlight)+' s':'—';resVcomp.textContent=`${round(o.vx,3)}, ${round(o.vy,3)} m/s`;}
+    const cat={originX:70,groundY:canvas.height-60,armLength:120,armWidth:14,pivotOffsetX:48,pivotOffsetY:-18};
+    function dibujarFondo(){ctx.clearRect(0,0,canvas.width,canvas.height);const g=ctx.createLinearGradient(0,0,0,canvas.height);g.addColorStop(0,'#dff3ff');g.addColorStop(1,'#ffffff');ctx.fillStyle=g;ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#d6f0d8';ctx.fillRect(0,canvas.height-48,canvas.width,48);ctx.strokeStyle='rgba(0,0,0,0.04)';ctx.lineWidth=1;for(let y=canvas.height-70;y>20;y-=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(canvas.width,y);ctx.stroke();}}
+    function drawCatapult(a,sb=true){const oX=cat.originX,gY=cat.groundY,pX=oX+cat.pivotOffsetX,pY=gY+cat.pivotOffsetY;ctx.save();ctx.fillStyle='#7a4f2b';ctx.fillRect(oX-8,gY-18,140,18);ctx.fillStyle='#3d2a17';ctx.fillRect(pX-6,pY-4,12,30);ctx.translate(pX,pY);ctx.rotate(a);ctx.fillStyle='#a77142';ctx.fillRect(-cat.armWidth/2,-6,cat.armWidth,cat.armLength);const lx=18,ly=cat.armLength-8;ctx.beginPath();ctx.moveTo(-6,ly);ctx.quadraticCurveTo(0,ly+12,lx,ly);ctx.strokeStyle='#3b2a1a';ctx.lineWidth=3;ctx.stroke();if(sb){ctx.beginPath();ctx.fillStyle='#222';ctx.arc(lx,ly-6,8,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(lx,ly+2,10,4,0,0,Math.PI*2);ctx.fillStyle='rgba(0,0,0,0.12)';ctx.fill();}ctx.rotate(-a);ctx.translate(-pX,-pY);ctx.beginPath();ctx.fillStyle='#333';ctx.arc(pX,pY,6,0,Math.PI*2);ctx.fill();ctx.restore();}
+    function drawBallScreen(x,y,r=8){ctx.beginPath();ctx.fillStyle='#222';ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.fillStyle='rgba(255,255,255,0.18)';ctx.arc(x-r/3,y-r/3,r/2.8,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(x,cat.groundY+6,r*1.6,r*0.7,0,0,Math.PI*2);ctx.fillStyle='rgba(0,0,0,0.12)';ctx.fill();}
+    function computeScale(r,h){const ml=40,mr=60,mt=30,mb=80,uw=canvas.width-ml-mr-cat.originX,uh=(canvas.height-mt-mb),sx=uw/Math.max(r,0.1),sy=uh/Math.max(h+0.5,0.1),scale=Math.min(sx,sy);return{scale,offsetX:cat.originX+ml,groundY:cat.groundY};}
+    function computeTrajectoryPoints(vx,vy,g,t,steps=300){const pts=[];for(let i=0;i<=steps;i++){const ti=(i/steps)*t;pts.push({x:vx*ti,y:vy*ti-0.5*g*ti*ti,t:ti});}return pts;}
+    function drawTrajectoryPts(p,s){if(!p.length)return;ctx.beginPath();ctx.lineWidth=2.4;ctx.strokeStyle='rgba(10,132,255,0.95)';p.forEach((pt,i)=>{const px=s.offsetX+pt.x*s.scale,py=s.groundY-pt.y*s.scale;if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);});ctx.stroke();}
+    let anim=false,raf=null;
+    function playFullAnimation(v0,ang,g=9.81){if(anim)return;anim=true;const phys=calcular(v0,ang,g);mostrarResultados(phys);const s=computeScale(Math.max(phys.range,1),Math.max(phys.hMax,1));const traj=computeTrajectoryPoints(phys.vx,phys.vy,g,phys.tFlight,400);const aT=-toRad(ang-6),aS=aT-toRad(60),aR=aT+toRad(10);const pX=cat.originX+cat.pivotOffsetX,pY=cat.groundY+cat.pivotOffsetY;function ballPos(a){const lx=18,ly=cat.armLength-8;const rx=Math.cos(a)*lx-Math.sin(a)*ly,ry=Math.sin(a)*lx+Math.cos(a)*ly;return{x:pX+rx,y:pY+ry};}const d1=900,d2=300,pause=60,start=performance.now();let released=false,recoil=false,proj={active:false,startTime:0,x0:0,y0:0,vx:phys.vx,vy:phys.vy};
+      function step(now){const e=now-start;const tN=Math.min(1,e/d1);const eased=easeOutCubic(tN);const curA=aS+(aR-aS)*eased;if(!released&&e>=d1){released=true;proj.releaseTimestamp=now+pause;}if(released&&!proj.active&&now>=proj.releaseTimestamp){proj.active=true;proj.startTime=now;const pS=ballPos(curA);proj.x0=Math.max(0,(pS.x-s.offsetX)/s.scale);proj.y0=Math.max(0,(s.groundY-pS.y)/s.scale);proj.vx=phys.vx;proj.vy=phys.vy;}if(released&&!recoil&&e>d1+100){recoil=true;recoilStart=now;}
+        dibujarFondo();drawTrajectoryPts(traj,s);
+        let armA=curA;if(recoil){const rT=Math.min(1,(now-recoilStart)/d2);armA=aR-toRad(4)*Math.sin(rT*Math.PI);}
+        drawCatapult(armA,!proj.active);
+        if(proj.active){const t_s=(now-proj.startTime)/1000;const x_m=proj.x0+proj.vx*t_s;const y_m=proj.y0+proj.vy*t_s-0.5*g*t_s*t_s;const screenX=s.offsetX+x_m*s.scale;const screenY=s.groundY-y_m*s.scale;const stretch=t_s<0.1?1.4-4*t_s:1;drawBallScreen(screenX,screenY,8*stretch);if(screenY>=s.groundY+6){drawBallScreen(screenX,s.groundY+6,8);anim=false;cancelAnimationFrame(raf);return;}}
+        else{const p=ballPos(armA);drawBallScreen(p.x,p.y,8);}
+        if(anim)raf=requestAnimationFrame(step);else cancelAnimationFrame(raf);}
+      raf=requestAnimationFrame(step);}
+    calcBtn.addEventListener('click',()=>{const v0=Number(velIn.value)||0,ang=Number(angIn.value)||0,g=Number(gIn.value)||9.81;if(v0<=0||ang<=0){alert('Introduce velocidad y ángulo válidos.');return;}const r=calcular(v0,ang,g);mostrarResultados(r);dibujarFondo();const s=computeScale(Math.max(r.range,1),Math.max(r.hMax,1));const pts=computeTrajectoryPoints(r.vx,r.vy,g,r.tFlight,300);drawTrajectoryPts(pts,s);drawCatapult(toRad(-20),true);});
+    animBtn.addEventListener('click',()=>{const v0=Number(velIn.value)||0,ang=Number(angIn.value)||0,g=Number(gIn.value)||9.81;if(v0<=0||ang<=0){alert('Introduce velocidad y ángulo válidos.');return;}playFullAnimation(v0,ang,g);});
+    clearBtn.addEventListener('click',()=>{velIn.value='';angIn.value='';gIn.value='9.81';resAlt.textContent='— m';resDist.textContent='— m';resTiempo.textContent='— s';resVcomp.textContent='—';anim=false;if(raf)cancelAnimationFrame(raf);dibujarFondo();drawCatapult(toRad(-20),true);});
+    dibujarFondo();drawCatapult(toRad(-20),true);
+  </script>
+</body>
+</html>
